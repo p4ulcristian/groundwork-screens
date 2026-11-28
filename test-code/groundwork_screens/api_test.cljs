@@ -7,6 +7,9 @@
    [cljs.test :refer [async deftest is testing]]
    [groundwork-languages.api :as languages]
    [groundwork-live-updates.api :as live-updates]
+   [groundwork-screens.live-store :as live-store]
+   [groundwork-screens.settings]
+   [malli.core]
    [groundwork-screens.routes :as routes]
    [groundwork-screens.answers]
    [groundwork-screens.api :as screens]
@@ -25,7 +28,14 @@
   "groundwork-access's my-actions-answer-shape, as the app hands it in."
   [:vector [:map {:closed true} [:scope-kind [:maybe :keyword]] [:scope-id [:maybe :uuid]] [:actions [:vector :keyword]]]])
 
-(def ^:private store-settings {:gather-changes-ms 10 :keep-unwatched-answers-ms 1000})
+;; A store no server stands behind (settings/store-shape): what any app's own store looks like.
+(def ^:private any-store
+  {:watch! (fn [_ _] (fn [])) :ask-again! (fn [_]) :changed! (fn [_]) :asking? (fn [_] false) :kept-answer (fn [_] nil)})
+
+(def ^:private store-settings {:gather-changes-ms 10 :keep-unwatched-answers-ms 1000 :ask-again-at-most-every-ms 0})
+
+;; A page someone sees (groundwork-live-updates v0.6.6 asks again only on a seen page).
+(def ^:private store-options {:page #js {:visibilityState "visible" :addEventListener (fn [_ _]) :removeEventListener (fn [_ _])}})
 
 (def ^:private not-found
   "A refusal as the send gives it, groundwork-steps's shape."
@@ -108,9 +118,9 @@
   [send-message! more-settings]
   (reset! rf-db/app-db {})
   (reset! heard [])
-  (let [store (live-updates/make-question-store send-message! store-settings)]
+  (let [store (live-updates/make-question-store send-message! store-settings store-options)]
     (with-redefs [routes/start-following-address! (fn [_ _] nil)]
-      (rf/dispatch-sync [:groundwork-screens/start (merge {:store             store
+      (rf/dispatch-sync [:groundwork-screens/start (merge {:store             (live-store/of store)
                                                :send-write!       (fn [message _] (send-message! message))
                                                :retry-writes      {:times 0 :wait-ms 0}
                                                :pages             {}
@@ -140,7 +150,7 @@
              :on-answer-failed :on-signed-out :signed-out-reason :on-move :query-shapes-of-pages :languages :load-module! :placeholder :colour}
            (set (keys errors)))
         "every missing key and the unknown one, at once"))
-  (let [{:keys [type errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              {}
+  (let [{:keys [type errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              any-store
                                                                               :send-write!        identity
                                                                               :retry-writes       {:times 0 :wait-ms 0}
                                                                               :pages              {:orders/page {:address "/orders" :title nil}}
@@ -159,7 +169,7 @@
     (is (= :groundwork-screens/bad-settings type))
     (is (= {:questions-of-pages ["no questions declared for the page :orders/page" "no page :shops/page in :pages"]} errors)
         "every page declares its questions, and only pages there are"))
-  (let [{:keys [errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              {}
+  (let [{:keys [errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              any-store
                                                                          :send-write!        identity
                                                                          :retry-writes       {:times 0 :wait-ms 0}
                                                                          :pages              {:orders/page {:address "/orders" :title nil :module "admin"}}
@@ -177,6 +187,11 @@
                                                                          :placeholder        nil}]))]
     (is (= #{:query-shapes-of-pages :load-module! :placeholder} (set (keys errors)))
         "every page's query shape, and how a page's module loads and what shows meanwhile")))
+
+(deftest the-store-is-five-functions-from-any-server
+  (is (nil? (malli.core/explain groundwork-screens.settings/store-shape any-store)) "a store of the app's own")
+  (is (some? (malli.core/explain groundwork-screens.settings/store-shape (dissoc any-store :asking?))) "all five or none")
+  (is (some? (malli.core/explain groundwork-screens.settings/store-shape {})) "a bare map is no store"))
 
 (deftest nothing-asks-before-the-start
   (reset! rf-db/app-db {})
@@ -799,7 +814,7 @@
 (deftest pages-are-re-frame-data
   (async done
          (let [{:keys [asked send-message!]} (make-stand-in-server {} (fn [_ n] n))
-               store     (live-updates/make-question-store send-message! store-settings)
+               store     (live-updates/make-question-store send-message! store-settings store-options)
                on-page*  (atom nil)
                scrolled  (atom [])
                orders    {:name :orders/page :page {:address "/orders" :title "Orders" :name :orders/page}
@@ -817,7 +832,7 @@
                                                              (is (= "en" (:language-of-page languages)))
                                                              (reset! on-page* #(on-page % :keep)))
                          routes/scroll-as-told!          (fn [scroll] (swap! scrolled conj scroll))]
-             (rf/dispatch-sync [:groundwork-screens/start {:store             store
+             (rf/dispatch-sync [:groundwork-screens/start {:store             (live-store/of store)
                                                :send-write!       (fn [message _] (send-message! message))
                                                :retry-writes      {:times 0 :wait-ms 0}
                                                :pages             {:orders/page  {:address "/orders" :title "Orders"}
@@ -873,9 +888,9 @@
   (reset! rf-db/app-db {})
   (reset! heard [])
   (let [on-page (atom nil)
-        store   (live-updates/make-question-store send-message! store-settings)]
+        store   (live-updates/make-question-store send-message! store-settings store-options)]
     (with-redefs [routes/start-following-address! (fn [_ options] (reset! on-page (:on-page options)))]
-      (rf/dispatch-sync [:groundwork-screens/start (merge {:store                 store
+      (rf/dispatch-sync [:groundwork-screens/start (merge {:store                 (live-store/of store)
                                                :send-write!           (fn [message _] (send-message! message))
                                                :retry-writes          {:times 0 :wait-ms 0}
                                                :pages                 pages

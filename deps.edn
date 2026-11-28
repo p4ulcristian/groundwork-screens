@@ -1,4 +1,4 @@
-;; groundwork-screens: the browser's screens over groundwork-live-updates's question store, in re-frame,
+;; groundwork-screens: the browser's screens over any question store (groundwork's: groundwork-live-updates's), in re-frame,
 ;; drawn with Reagent (in groundwork-screens.views alone), and the address bar they follow.
 ;; Browser only: source-code/groundwork_screens/ holds .cljs files.
 {:paths ["source-code"]
@@ -9,9 +9,6 @@
   ;; the root screen drawn into the page, with React (react and react-dom
   ;; come from the app's package.json); groundwork-screens.views only
   reagent/reagent                {:mvn/version "2.0.1"}
-  ;; the question store groundwork-screens keeps its answers from, and the changes a
-  ;; write's answer says it touched
-  io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.6.6" :git/sha "35d8c6c"}
   ;; an answer told from a refusal, groundwork-steps's shape (the sends are the app's, handed in)
   io.github.p4ulcristian/groundwork-steps {:git/tag "v0.1.1" :git/sha "4a48036"}
   ;; the address bar followed (groundwork-screens.routes): the pages matched and their addresses made
@@ -28,4 +25,6 @@
  :aliases
  {;; the tests, through shadow-cljs:  npm install && npx shadow-cljs compile test
   :cljs {:extra-paths ["test-code"]
-         :extra-deps  {thheller/shadow-cljs {:mvn/version "3.5.7"}}}}}
+         :extra-deps  {thheller/shadow-cljs {:mvn/version "3.5.7"}
+                      ;; the tests' question store: groundwork's (groundwork-screens.live-store)
+                      io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.6.6" :git/sha "35d8c6c"}}}}}

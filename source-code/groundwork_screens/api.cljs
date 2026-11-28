@@ -5,7 +5,7 @@
    namespace loads; its functions are below.
 
      ;; once, at the start, with the store and the send function the app made
-     (rf/dispatch-sync [:groundwork-screens/start {:store              store            ; groundwork-live-updates's question store
+     (rf/dispatch-sync [:groundwork-screens/start {:store              store            ; the question store (settings/store-shape)
                                        :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write, with its send's options
                                        :retry-writes       {:times 2 :wait-ms 1000}   ; a write that got no answer, sent again
                                        :pages              pages            ; the server's, from the page

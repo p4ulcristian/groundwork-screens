@@ -17,10 +17,23 @@
   "A re-frame event: a vector whose first value is the event's keyword."
   [:and vector? [:fn {:error/message "should be a re-frame event, [:its/name …]"} #(keyword? (first %))]])
 
+(def store-shape
+  "The question store, as five functions, so any server fits (groundwork's: groundwork-live-updates's
+   store; another app's: its own line to its server):
+   :watch!       (fn [question on-answer]) -> stop: tells the kept answer at once, inside the call,
+                 when there is one, then each fresh answer, until stop is called;
+   :ask-again!   (fn [question]): asks it afresh now;
+   :changed!     (fn [tables]): a write changed these tables (a set, or :any for everything): every
+                 watched question that read one is asked again;
+   :asking?      (fn [question]) -> whether an answer is on its way;
+   :kept-answer  (fn [question]) -> the answer kept now, or nil."
+  [:map {:closed true}
+   [:watch! fn?] [:ask-again! fn?] [:changed! fn?] [:asking? fn?] [:kept-answer fn?]])
+
 (def start-settings-shape
   ":groundwork-screens/start's settings, every key required.
-   :store: groundwork-live-updates's question store (groundwork-live-updates.api/make-question-store);
-   groundwork-screens keeps its answers from it.
+   :store: the question store groundwork-screens keeps its answers from, any server's
+   (store-shape: five functions; groundwork hands in groundwork-live-updates's).
    :send-write!: (fn [message {:keys [once-key keep-alive?]}]) -> a
    promise of the answer keyed by name, with :groundwork-steps/notes beside it:
    what :groundwork-screens/send sends a write through, with the send's options as
@@ -78,7 +91,7 @@
    place of the page while its module loads (:loading) or after it failed
    (:failed); nil when no page names a module."
   [:map {:closed true}
-   [:store [:fn {:error/message "should be groundwork-live-updates's question store, made by groundwork-live-updates.api/make-question-store"} map?]]
+   [:store store-shape]
    [:send-write! fn?]
    [:retry-writes [:map {:closed true}
                    [:times [:int {:min 0}]]
