@@ -1,6 +1,6 @@
 (ns groundwork-screens.answers
   "The answers a screen shows, in re-frame's db under :groundwork-screens, kept from
-   groundwork-live-updates's question store. A question is groundwork-live-updates's, [name params].
+   the app's question store (store-shape: groundwork's is groundwork-live-updates's). A question is [name params].
 
    - An owner (a page, a panel) says what it shows: :groundwork-screens/watch adds
      questions, :groundwork-screens/own makes them exactly these (the ones it keeps
@@ -54,7 +54,6 @@
      once-answered, once-settled and send throw, naming the messages."
   (:require
    [clojure.string :as str]
-   [groundwork-live-updates.api :as live-updates]
    [groundwork-steps.api :as steps]
    [groundwork-screens.settings :as settings]
    [re-frame.core :as rf]))
@@ -297,7 +296,7 @@
                    ;; watch-question! tells its kept answer now, inside the call, before
                    ;; it asks afresh: told while kept? is true, that one is marked kept
                    (let [kept? (volatile! true)
-                         stop  (live-updates/watch-question! store question
+                         stop  ((:watch! store) question
                                                              #(rf/dispatch [:groundwork-screens/-answered question %
                                                                             {:hold hold :kept? @kept?}]))]
                      (vreset! kept? false)
@@ -319,17 +318,14 @@
 
 (rf/reg-fx :groundwork-screens/-ask-again
            (fn [{:keys [started question]}]
-             (live-updates/ask-question-again! (:store started) question)))
+             ((:ask-again! (:store started)) question)))
 
 (defn- ask-again-what-changed!
   "A write's good answer: every watched question that read a table it
    names is asked again, as a change heard on the sse line is."
   [{:keys [store]} answer message-name]
   (let [tables (find-changed-tables answer message-name)]
-    (if (= :any tables)
-      (live-updates/hear-missed-changes! store)
-      (doseq [table tables]
-        (live-updates/hear-changed-table! store table)))))
+    ((:changed! store) tables)))
 
 (defn make-once-key
   "A write's one-time key: a random id, text. The caller makes it when a
@@ -468,9 +464,9 @@
                       (fn [question]
                         (let [store (get-in db [:groundwork-screens :started :store])
                               entry (get-in db [:groundwork-screens :answers question])]
-                          (or (live-updates/is-question-being-asked? store question)
+                          (or ((:asking? store) question)
                               ;; landed in groundwork-live-updates, its :groundwork-screens/-answered still queued
-                              (not (identical? (live-updates/find-kept-answer store question)
+                              (not (identical? ((:kept-answer store) question)
                                                (find-last-answer entry)))))))))
 
 (rf/reg-event-fx :groundwork-screens/once-answered

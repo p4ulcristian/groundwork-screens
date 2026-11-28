@@ -1,11 +1,12 @@
 # groundwork-screens
 
 The room where guests sit and are shown things: the browser's screens over
-[groundwork-live-updates](https://github.com/p4ulcristian/groundwork-live-updates)'s question store, in
+any question store (five functions the app hands in; groundwork's is
+[groundwork-live-updates](https://github.com/p4ulcristian/groundwork-live-updates)'s), in
 [re-frame](https://github.com/day8/re-frame), drawn with
 [Reagent](https://github.com/reagent-project/reagent). A screen says which
 questions it shows; groundwork-screens keeps their answers in re-frame's db with one of
-four statuses, has groundwork-live-updates watch them (asked again when a table they read
+four statuses, has the store watch them (asked again when a table they read
 changes), sends writes and asks again what they touched, says what the
 person may do, follows the address bar and puts the page it leads to in
 the db (the routing is groundwork-screens's own: pages are drawn here, so
@@ -16,7 +17,6 @@ io.github.p4ulcristian/groundwork-screens {:git/tag "v0.8.19" :git/sha "c43c3bd"
 ```
 
 Needs re-frame 1.4.7, Reagent 2.0.1, reitit-frontend (the pages matched),
-groundwork-live-updates (the question store, one layer down),
 [groundwork-steps](https://github.com/p4ulcristian/groundwork-steps) (an answer told from a refusal),
 groundwork-languages, groundwork-shaped-json and malli; react and react-dom come from the app's
 `package.json`. Browser only, one public namespace, `groundwork-screens.api`,
@@ -61,7 +61,7 @@ once-settled and send throw `:groundwork-screens/asked-before-start`, naming the
   (:require [groundwork-screens.api :as screens] [re-frame.core :as rf]))
 
 ;; the start (groundwork's), with what it made
-(rf/dispatch-sync [:groundwork-screens/start {:store              store            ; live-updates/make-question-store
+(rf/dispatch-sync [:groundwork-screens/start {:store              store            ; five functions, settings/store-shape
                                   :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write and its send's options
                                   :retry-writes       {:times 2 :wait-ms 1000}   ; :groundwork-steps/no-answer: sent again, same key
                                   :pages              pages            ; the server's, from the page

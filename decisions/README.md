@@ -33,3 +33,4 @@ parlor rebuilds the browser half of Groundwork v0.5.0 (now the groundwork compos
 - [A question held again: its kept answer is shown, and the waiters wait for the fresh one](2026-10-31-a-question-held-again-waits-for-its-fresh-answer.md)
 - [A send that throws or fails is a failed answer: the write's event runs, and the bug is reported](2026-11-01-a-send-that-throws-or-fails-is-a-failed-answer.md), changed in part by [A send's own promise is chained as it is](2026-11-01-a-sends-own-promise-is-chained-as-it-is.md); changes in part [A write carries a one-time key, kept across its retries](2026-10-23-a-write-carries-a-one-time-key-kept-across-its-retries.md) (v0.8.13)
 - [A send's own promise is chained as it is, with no extra turn](2026-11-01-a-sends-own-promise-is-chained-as-it-is.md) (v0.8.14)
+- [The store is five functions any server hands in](2026-11-28-the-store-is-five-functions-any-server-hands-in.md) (v0.9.0)
