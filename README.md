@@ -13,7 +13,7 @@ the db (the routing is groundwork-screens's own: pages are drawn here, so
 moving between them is here too).
 
 ```clojure
-io.github.p4ulcristian/groundwork-screens {:git/tag "v0.8.19" :git/sha "c43c3bd"}
+io.github.p4ulcristian/groundwork-screens {:git/tag "v0.9.0" :git/sha "47fdbe2"}
 ```
 
 Needs re-frame 1.4.7, Reagent 2.0.1, reitit-frontend (the pages matched),
