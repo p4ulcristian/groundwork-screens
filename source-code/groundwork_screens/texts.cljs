@@ -14,7 +14,7 @@
    couldn't be fetched counts as there and empty: its messages come from
    the fallback language, or show as their keys' names. When the catalog
    swaps, every view reading a text draws again, as with any
-   subscription. Without :languages, and before :groundwork-screens/start, a text is
+   subscription. Without :languages, and before :groundwork-screens/start-answers, a text is
    its key's name."
   (:require
    [groundwork-languages.api :as languages]

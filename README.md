@@ -34,7 +34,7 @@ re-frame and no Reagent, checked by a test.
 
 | name | does |
 |---|---|
-| `[:groundwork-screens/start settings]` | once; every setting required (`start-settings-shape`), checked first; follows the address bar |
+| `[:groundwork-screens/start-answers settings]` | once; every setting required (`start-settings-shape`), checked first; follows the address bar |
 | `[:groundwork-screens/watch owner questions]` `[:groundwork-screens/own owner questions]` `[:groundwork-screens/release owner]` | an owner holds questions: adds them, exactly these (shared ones kept), none |
 | `[:groundwork-screens/answer question]` (sub) | `{:status :loading}`, `:ready` with `:data`, `:error` with `:error`, `:refresh-error` with the old `:data` and the `:error`; an `:error` is a refusal, groundwork-steps's shape, `{:groundwork-steps/refused reason :groundwork-steps/data … :groundwork-steps/request-id …}`, its text `(screens/tr reason data)` |
 | `find-answer` | `(screens/find-answer db question)`: the same as `[:groundwork-screens/answer question]`, read inside an event handler from its `db`; it reads only, and a question nothing holds is `{:status :loading}` ([why](decisions/2026-10-23-a-held-answer-is-read-in-an-event-handler-by-find-answer.md)) |
@@ -49,9 +49,9 @@ re-frame and no Reagent, checked by a test.
 | `[:groundwork-screens/texts-ready?]` (sub) | whether the first catalogs are in (always, without `:languages`) |
 | `[:groundwork-screens/hold {:ask-with … :text key :args args}]` `[:groundwork-screens/let-go]` `[:groundwork-screens/leave-anyway move]` | unsaved changes, held with how to ask and a text's key and its args (`{}` for none; a ready-made text is refused, `:groundwork-screens/bad-hold`): while held, leaving the page (a link, `:groundwork-screens/go-to`, Back, Forward) asks first. `:ask-with :browser-confirm`: the browser's confirm, its text made when it asks, in the language shown then. `:ask-with [:app/ask-leave]`: the app's own dialog; groundwork-screens stays, holds the move back and dispatches the event with `{:move :text :args}`; the dialog's Leave dispatches `[:groundwork-screens/leave-anyway move]`, which lets go and finishes the move (Back and Forward go back for real); Stay does nothing. Closing the tab asks the browser's own question ([why](decisions/2026-10-23-the-hold-asks-with-the-apps-own-dialog.md)) |
 | `show-page` | `[screens/show-page draw-page]`: the page, or the `:placeholder` while the page's `:module` loads (`:load-module!`, on the way in) |
-| `mount-root!` | `[root]` drawn into the element with this id once the first catalogs are in (the element keeps its splash until then); again after a save; before `:groundwork-screens/start` it throws, `:groundwork-screens/mounted-before-start` |
+| `mount-root!` | `[root]` drawn into the element with this id once the first catalogs are in (the element keeps its splash until then); again after a save; before `:groundwork-screens/start-answers` it throws, `:groundwork-screens/mounted-before-start` |
 
-Nothing asks before `:groundwork-screens/start`: watch, own, ask-again, once-answered,
+Nothing asks before `:groundwork-screens/start-answers`: watch, own, ask-again, once-answered,
 once-settled and send throw `:groundwork-screens/asked-before-start`, naming the messages.
 
 ## An orders page
@@ -61,7 +61,7 @@ once-settled and send throw `:groundwork-screens/asked-before-start`, naming the
   (:require [groundwork-screens.api :as screens] [re-frame.core :as rf]))
 
 ;; the start (groundwork's), with what it made
-(rf/dispatch-sync [:groundwork-screens/start {:store              store            ; five functions, settings/store-shape
+(rf/dispatch-sync [:groundwork-screens/start-answers {:store              store            ; five functions, settings/store-shape
                                   :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write and its send's options
                                   :retry-writes       {:times 2 :wait-ms 1000}   ; :groundwork-steps/no-answer: sent again, same key
                                   :pages              pages            ; the server's, from the page

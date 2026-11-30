@@ -50,7 +50,7 @@
      :signed-out-reason dispatches its :on-signed-out once per start, with
      the page the person was on, {:page :params :query}: the first such
      answer does, however many come at once.
-   - Nothing asks before :groundwork-screens/start: watch, own, ask-again,
+   - Nothing asks before :groundwork-screens/start-answers: watch, own, ask-again,
      once-answered, once-settled and send throw, naming the messages."
   (:require
    [clojure.string :as str]
@@ -276,14 +276,14 @@
 (defn- screens-of [db] (get db :groundwork-screens))
 
 (defn started!
-  "Throws when :groundwork-screens/start hasn't run: nothing asks before the start.
+  "Throws when :groundwork-screens/start-answers hasn't run: nothing asks before the start.
    The start hands groundwork-screens the store and the send function; a question
    from before it would have nowhere to go."
   [db what questions]
   (when-not (get-in db [:groundwork-screens :started])
     (let [names (distinct (keep first questions))]
       (throw (ex-info (str "Asked " (if (seq names) (str/join ", " names) "parlor") " (" what
-                           ") before :groundwork-screens/start. Nothing asks before the start: what a page needs"
+                           ") before :groundwork-screens/start-answers. Nothing asks before the start: what a page needs"
                            " on arrival is declared in its :questions-of-pages, and code that asks while its"
                            " namespace loads belongs in an event after the start.")
                       {:type :groundwork-screens/asked-before-start :what what :message-names (vec names)})))))

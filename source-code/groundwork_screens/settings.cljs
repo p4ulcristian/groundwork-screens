@@ -31,7 +31,8 @@
    [:watch! fn?] [:ask-again! fn?] [:changed! fn?] [:asking? fn?] [:kept-answer fn?]])
 
 (def start-settings-shape
-  ":groundwork-screens/start's settings, every key required.
+  "Every start's settings, every key required, each in the start it belongs to (answers-, can-i-,
+   texts- and pages-settings-shape below).
    :store: the question store groundwork-screens keeps its answers from, any server's
    (store-shape: five functions; groundwork hands in groundwork-live-updates's).
    :send-write!: (fn [message {:keys [once-key keep-alive?]}]) -> a
@@ -151,22 +152,60 @@
       (nil? load-module!) (assoc :load-module! ["a page names a module: say how one loads"])
       (nil? placeholder)  (assoc :placeholder ["a page names a module: say what shows while it loads"]))))
 
-(defn check-start-settings
-  "Returns the settings; throws {:type :groundwork-screens/bad-settings :errors …}
-   with every problem at once when they don't fit, when a page in :pages
-   declares no questions or query shape or one is declared for a page
-   :pages doesn't have, when only one of :on-signed-out and
-   :signed-out-reason is nil, or when a page names a module and
-   :load-module! or :placeholder is nil."
-  [settings]
-  (let [errors (if-let [explanation (malli/explain start-settings-shape settings)]
+(defn- part-of
+  "The closed map of start-settings-shape's entries named ks: one start's settings."
+  [ks]
+  (into [:map {:closed true}] (filter #(contains? ks (first %))) (drop 2 start-settings-shape)))
+
+(def answers-settings-shape
+  ":groundwork-screens/start-answers's settings: the store and the sends."
+  (part-of #{:store :send-write! :retry-writes :shaper :on-answer-failed :on-signed-out :signed-out-reason}))
+
+(def can-i-settings-shape
+  ":groundwork-screens/start-can-i's settings: the question that says what the person may do."
+  (part-of #{:actions-question :actions-answer-shape}))
+
+(def texts-settings-shape
+  ":groundwork-screens/start-texts's settings: the page's languages."
+  (part-of #{:languages}))
+
+(def pages-settings-shape
+  ":groundwork-screens/start-pages's settings: the pages and the address bar."
+  (part-of #{:pages :questions-of-pages :query-shapes-of-pages :on-move :load-module! :placeholder}))
+
+(defn- check [shape more settings]
+  (let [errors (if-let [explanation (malli/explain shape settings)]
                  (malli-error/humanize explanation)
-                 (merge (find-undeclared-pages settings) (find-actions-problems settings)
-                        (find-signed-out-problems settings) (find-module-problems settings)))]
+                 (more settings))]
     (when errors
       (throw (ex-info (str "The settings have problems: " (pr-str errors))
                       {:type :groundwork-screens/bad-settings :errors errors}))))
   settings)
+
+(defn check-answers-settings
+  "Returns the settings; throws {:type :groundwork-screens/bad-settings :errors …} with every
+   problem at once when they don't fit, or when only one of :on-signed-out and
+   :signed-out-reason is nil."
+  [settings]
+  (check answers-settings-shape find-signed-out-problems settings))
+
+(defn check-can-i-settings
+  "Returns the settings; throws as check-answers-settings when they don't fit, or when only one of
+   :actions-question and :actions-answer-shape is given."
+  [settings]
+  (check can-i-settings-shape find-actions-problems settings))
+
+(defn check-texts-settings
+  "Returns the settings; throws as check-answers-settings when they don't fit."
+  [settings]
+  (check texts-settings-shape (constantly nil) settings))
+
+(defn check-pages-settings
+  "Returns the settings; throws as check-answers-settings when they don't fit, when a page in
+   :pages declares no questions or query shape or one is declared for a page :pages doesn't have,
+   or when a page names a module and :load-module! or :placeholder is nil."
+  [settings]
+  (check pages-settings-shape #(merge (find-undeclared-pages %) (find-module-problems %)) settings))
 
 (def hold-shape
   "[:groundwork-screens/hold hold]'s hold, every key written out:
@@ -219,7 +258,7 @@
 
 (def following-options-shape
   "start-following-address!'s options (groundwork-screens.routes), every key
-   required; :groundwork-screens/start writes them from its own settings.
+   required; :groundwork-screens/start-answers writes them from its own settings.
    :on-page: (fn [page scroll]) now and on every move.
    :query-shapes-of-pages: by page name, every page's and no other: a
    malli map its query's text values are read by, or nil to keep them text.

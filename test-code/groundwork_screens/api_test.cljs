@@ -111,6 +111,18 @@
   "A move the routes ask :may-leave? about: a link's."
   {:address "/orders/7" :way :push :index nil})
 
+(def ^:private start-parts
+  "The four starts and their settings' keys (groundwork-screens.settings)."
+  [[:groundwork-screens/start-answers [:store :send-write! :retry-writes :shaper :on-answer-failed :on-signed-out :signed-out-reason]]
+   [:groundwork-screens/start-can-i [:actions-question :actions-answer-shape]]
+   [:groundwork-screens/start-texts [:languages]]
+   [:groundwork-screens/start-pages [:pages :questions-of-pages :query-shapes-of-pages :on-move :load-module! :placeholder]]])
+
+(defn- start-all!
+  "Every start, each with its part of settings, as groundwork's browser start does."
+  [settings]
+  (doseq [[event ks] start-parts] (rf/dispatch-sync [event (select-keys settings ks)])))
+
 (defn- start!
   "A fresh db and a started groundwork-screens, following no address; writes go
    through the stand-in's send-message!, unkeyed, unless more-settings
@@ -120,7 +132,7 @@
   (reset! heard [])
   (let [store (live-updates/make-question-store send-message! store-settings store-options)]
     (with-redefs [routes/start-following-address! (fn [_ _] nil)]
-      (rf/dispatch-sync [:groundwork-screens/start (merge {:store             (live-store/of store)
+      (start-all! (merge {:store             (live-store/of store)
                                                :send-write!       (fn [message _] (send-message! message))
                                                :retry-writes      {:times 0 :wait-ms 0}
                                                :pages             {}
@@ -136,7 +148,7 @@
                                                :languages         nil
                                                :load-module!      nil
                                                :placeholder       nil}
-                                              more-settings)]))
+                                              more-settings)))
     store))
 
 (defn- thrown-data [f]
@@ -144,13 +156,14 @@
 
 (deftest the-settings-are-required
   (reset! rf-db/app-db {})
-  (let [{:keys [type errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:pages {} :colour "red"}]))]
+  (let [{:keys [type errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start-answers {:pages {} :colour "red"}]))]
     (is (= :groundwork-screens/bad-settings type))
-    (is (= #{:store :send-write! :retry-writes :questions-of-pages :actions-question :actions-answer-shape :shaper
-             :on-answer-failed :on-signed-out :signed-out-reason :on-move :query-shapes-of-pages :languages :load-module! :placeholder :colour}
+    (is (= #{:store :send-write! :retry-writes :shaper :on-answer-failed :on-signed-out :signed-out-reason :pages :colour}
            (set (keys errors)))
-        "every missing key and the unknown one, at once"))
-  (let [{:keys [type errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              any-store
+        "every missing key of this start, and the ones that aren't its own, at once"))
+  (let [{:keys [type]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start-pages {}]))]
+    (is (= :groundwork-screens/not-started type) "the answers start first"))
+  (let [{:keys [type errors]} (thrown-data #(start-all! {:store              any-store
                                                                               :send-write!        identity
                                                                               :retry-writes       {:times 0 :wait-ms 0}
                                                                               :pages              {:orders/page {:address "/orders" :title nil}}
@@ -165,11 +178,11 @@
                                                                               :query-shapes-of-pages {:orders/page nil}
                                                                               :languages          nil
                                                                               :load-module!       nil
-                                                                              :placeholder        nil}]))]
+                                                                              :placeholder        nil}))]
     (is (= :groundwork-screens/bad-settings type))
     (is (= {:questions-of-pages ["no questions declared for the page :orders/page" "no page :shops/page in :pages"]} errors)
         "every page declares its questions, and only pages there are"))
-  (let [{:keys [errors]} (thrown-data #(rf/dispatch-sync [:groundwork-screens/start {:store              any-store
+  (let [{:keys [errors]} (thrown-data #(start-all! {:store              any-store
                                                                          :send-write!        identity
                                                                          :retry-writes       {:times 0 :wait-ms 0}
                                                                          :pages              {:orders/page {:address "/orders" :title nil :module "admin"}}
@@ -184,7 +197,7 @@
                                                                          :query-shapes-of-pages {}
                                                                          :languages          nil
                                                                          :load-module!       nil
-                                                                         :placeholder        nil}]))]
+                                                                         :placeholder        nil}))]
     (is (= #{:query-shapes-of-pages :load-module! :placeholder} (set (keys errors)))
         "every page's query shape, and how a page's module loads and what shows meanwhile")))
 
@@ -832,7 +845,7 @@
                                                              (is (= "en" (:language-of-page languages)))
                                                              (reset! on-page* #(on-page % :keep)))
                          routes/scroll-as-told!          (fn [scroll] (swap! scrolled conj scroll))]
-             (rf/dispatch-sync [:groundwork-screens/start {:store             (live-store/of store)
+             (start-all! {:store             (live-store/of store)
                                                :send-write!       (fn [message _] (send-message! message))
                                                :retry-writes      {:times 0 :wait-ms 0}
                                                :pages             {:orders/page  {:address "/orders" :title "Orders"}
@@ -854,7 +867,7 @@
                                                                                       :catalogs-path "i18n"}
                                                                    :language-of-page "en"}
                                                :load-module!      nil
-                                               :placeholder       nil}]))
+                                               :placeholder       nil}))
            (@on-page* orders)
            (after-ms 20
                      (fn []
@@ -890,7 +903,7 @@
   (let [on-page (atom nil)
         store   (live-updates/make-question-store send-message! store-settings store-options)]
     (with-redefs [routes/start-following-address! (fn [_ options] (reset! on-page (:on-page options)))]
-      (rf/dispatch-sync [:groundwork-screens/start (merge {:store                 (live-store/of store)
+      (start-all! (merge {:store                 (live-store/of store)
                                                :send-write!           (fn [message _] (send-message! message))
                                                :retry-writes          {:times 0 :wait-ms 0}
                                                :pages                 pages
@@ -906,7 +919,7 @@
                                                :languages             nil
                                                :load-module!          nil
                                                :placeholder           nil}
-                                              more-settings)]))
+                                              more-settings)))
     @on-page))
 
 (defn- arrive! [page scroll]

@@ -1,26 +1,26 @@
 (ns groundwork-screens.api
   "The room where guests sit and are shown things: the browser's screens
-   over groundwork-live-updates's question store, in re-frame, drawn with Reagent. Its
+   over any question store, in re-frame, drawn with Reagent. Its
    events and subscriptions are named :parlor/…, registered when this
    namespace loads; its functions are below.
 
-     ;; once, at the start, with the store and the send function the app made
-     (rf/dispatch-sync [:groundwork-screens/start {:store              store            ; the question store (settings/store-shape)
-                                       :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write, with its send's options
-                                       :retry-writes       {:times 2 :wait-ms 1000}   ; a write that got no answer, sent again
-                                       :pages              pages            ; the server's, from the page
-                                       :questions-of-pages {:orders/page (fn [{:keys [path-params]}] […])}  ; each page's
-                                       :actions-question   [:groundwork-access/my-actions {}]   ; groundwork-access's, or nil
-                                       :actions-answer-shape access/my-actions-answer-shape   ; its answer's, or nil
-                                       :shaper               groundwork-shaped-json                   ; the app's, which the answer is checked by
-                                       :on-answer-failed   [:app/answer-failed]   ; or nil
-                                       :on-signed-out      [:app/to-login]        ; gets {:page :params :query}, once; or nil
-                                       :signed-out-reason  :groundwork-access/signed-out    ; the reason it hears; nil with no :on-signed-out
-                                       :on-move            nil                    ; or an event
-                                       :query-shapes-of-pages {:orders/page [:map [:tab {:optional true} :keyword]]}  ; nil: text
-                                       :languages          nil                    ; or {:settings settings :language-of-page \"en\"}
-                                       :load-module!       nil                    ; or browser-build's, for pages that name a :module
-                                       :placeholder        nil}])                 ; or (fn [page status]) while one loads
+     ;; once, at the start: the answers first, then only the parts the app uses
+     (rf/dispatch-sync [:groundwork-screens/start-answers {:store              store            ; the question store (settings/store-shape)
+                                                           :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write, with its send's options
+                                                           :retry-writes       {:times 2 :wait-ms 1000}   ; a write that got no answer, sent again
+                                                           :shaper             shaper           ; the app's, which the answer is checked by
+                                                           :on-answer-failed   [:app/answer-failed]   ; or nil
+                                                           :on-signed-out      [:app/to-login]        ; gets {:page :params :query}, once; or nil
+                                                           :signed-out-reason  :groundwork-access/signed-out}])  ; nil with no :on-signed-out
+     (rf/dispatch-sync [:groundwork-screens/start-can-i {:actions-question     [:groundwork-access/my-actions {}]   ; or nil
+                                                         :actions-answer-shape access/my-actions-answer-shape}])
+     (rf/dispatch-sync [:groundwork-screens/start-texts {:languages nil}])   ; or {:settings settings :language-of-page \"en\"}
+     (rf/dispatch-sync [:groundwork-screens/start-pages {:pages              pages            ; the server's, from the page
+                                                         :questions-of-pages {:orders/page (fn [{:keys [path-params]}] […])}
+                                                         :query-shapes-of-pages {:orders/page [:map [:tab {:optional true} :keyword]]}  ; nil: text
+                                                         :on-move            nil              ; or an event
+                                                         :load-module!       nil              ; or browser-build's, for pages that name a :module
+                                                         :placeholder        nil}])           ; or (fn [page status]) while one loads
      (screens/mount-root! \"app\" root)
 
      (rf/dispatch [:groundwork-screens/watch :order-panel [[:orders/one {:order/id id}]]])  ; adds
@@ -52,11 +52,11 @@
      (rf/dispatch [:groundwork-screens/let-go])
      [screens/show-page draw-page]     ; the page, or the placeholder while its module loads
 
-   Nothing asks before :groundwork-screens/start: :groundwork-screens/watch, :groundwork-screens/own,
+   Nothing asks before :groundwork-screens/start-answers: :groundwork-screens/watch, :groundwork-screens/own,
    :groundwork-screens/ask-again, :groundwork-screens/once-answered, :groundwork-screens/once-settled
    and :groundwork-screens/send throw
    (:groundwork-screens/asked-before-start), naming the messages. Every start setting
-   is required (start-settings-shape); a missing or unknown one refuses,
+   is required (each start's settings shape); a missing or unknown one refuses,
    :groundwork-screens/bad-settings, with every problem at once.
 
    The address bar is followed here (groundwork-screens.routes): the pages
@@ -75,13 +75,10 @@
    [groundwork-screens.texts]
    [groundwork-screens.views :as views]))
 
-(def start-settings-shape
-  ":groundwork-screens/start's settings, every key required: :store :send-write!
-   :retry-writes :pages :questions-of-pages :actions-question :actions-answer-shape
-   :shaper :on-answer-failed :on-signed-out :signed-out-reason :on-move
-   :query-shapes-of-pages :languages :load-module! :placeholder (see
-   groundwork-screens.settings)."
-  settings/start-settings-shape)
+(def answers-settings-shape ":groundwork-screens/start-answers's settings (groundwork-screens.settings)." settings/answers-settings-shape)
+(def can-i-settings-shape ":groundwork-screens/start-can-i's settings." settings/can-i-settings-shape)
+(def texts-settings-shape ":groundwork-screens/start-texts's settings." settings/texts-settings-shape)
+(def pages-settings-shape ":groundwork-screens/start-pages's settings." settings/pages-settings-shape)
 
 (defn make-once-key
   "A write's one-time key, for :groundwork-screens/send's :once-key: a random id,
@@ -112,7 +109,7 @@
 (defn mount-root!
   "Draws [root] into the page's element with this id, with Reagent, once
    the first catalogs are in (until then the element keeps what the page
-   put in it); call it after :groundwork-screens/start (before it, it throws
+   put in it); call it after :groundwork-screens/start-answers (before it, it throws
    :groundwork-screens/mounted-before-start), and again after a save in development:
    it reuses the element's React root and forgets re-frame's cached
    subscriptions."

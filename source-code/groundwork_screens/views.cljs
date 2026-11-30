@@ -46,13 +46,13 @@
   "Draws [root] into the element with this id, once the first catalogs
    are in (at once without :languages, or when they are); again with the
    same id, after a save, forgets re-frame's cached subscriptions and
-   draws it anew. Before :groundwork-screens/start it throws,
+   draws it anew. Before :groundwork-screens/start-answers it throws,
    :groundwork-screens/mounted-before-start: there are no catalogs to wait for yet, and
    the root would draw with its texts as their keys' names. An id the page
    has no element for throws, :groundwork-screens/no-element."
   [element-id root]
   (when-not (get-in @rf-db/app-db [:groundwork-screens :started])
-    (throw (ex-info (str "mount-root! " element-id " before :groundwork-screens/start: dispatch the start first, then mount the root")
+    (throw (ex-info (str "mount-root! " element-id " before :groundwork-screens/start-answers: dispatch the start first, then mount the root")
                     {:type :groundwork-screens/mounted-before-start :element-id element-id})))
   (let [element (js/document.getElementById element-id)]
     (when-not element

@@ -8,7 +8,7 @@
    [re-frame.registrar :as registrar]))
 
 (deftest the-function-names
-  (is (= '#{start-settings-shape show-page mount-root! tr make-once-key find-answer make-address-of-page}
+  (is (= '#{answers-settings-shape can-i-settings-shape texts-settings-shape pages-settings-shape show-page mount-root! tr make-once-key find-answer make-address-of-page}
          (set (keys (ns-publics 'groundwork-screens.api))))))
 
 (defn- public-screens-names [kind]
@@ -16,7 +16,7 @@
         (keys (get @registrar/kind->id->handler kind))))
 
 (deftest the-event-and-subscription-names
-  (is (= #{:groundwork-screens/start :groundwork-screens/watch :groundwork-screens/own :groundwork-screens/release :groundwork-screens/ask-again
+  (is (= #{:groundwork-screens/start-answers :groundwork-screens/start-can-i :groundwork-screens/start-texts :groundwork-screens/start-pages :groundwork-screens/watch :groundwork-screens/own :groundwork-screens/release :groundwork-screens/ask-again
            :groundwork-screens/once-answered :groundwork-screens/once-settled :groundwork-screens/send :groundwork-screens/go-to :groundwork-screens/hold :groundwork-screens/let-go :groundwork-screens/leave-anyway}
          (public-screens-names :event)))
   (is (= #{:groundwork-screens/answer :groundwork-screens/can-i? :groundwork-screens/page :groundwork-screens/texts-ready?}
