@@ -38,11 +38,17 @@
 ;; -----------------------------------------------------------------------------
 ;; Addresses and pages, plain functions over a router
 
+(defn- count-params [address]
+  (count (re-seq #"[:*][^/]+" address)))
+
 (defn make-router
-  "A reitit router of the pages: {:orders/page {:address \"/orders/:order-id\" …}}."
+  "A reitit router of the pages: {:orders/page {:address \"/orders/:order-id\" …}}.
+   Two addresses may both fit one path (/server/box and /server/:unit): the
+   one with fewer params wins, the literal page."
   [pages]
-  (reitit/router (vec (for [[page-name page] pages]
-                        [(:address page) (assoc page :name page-name)]))))
+  (reitit/router (vec (for [[page-name page] (sort-by (fn [[n p]] [(count-params (:address p)) (:address p) (str n)]) pages)]
+                        [(:address page) (assoc page :name page-name)]))
+                 {:conflicts nil}))
 
 (defn- remove-keys-that-dont-fit [query errors]
   (apply dissoc query (filter keyword? (keys errors))))

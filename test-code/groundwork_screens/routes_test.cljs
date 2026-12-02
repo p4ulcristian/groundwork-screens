@@ -216,3 +216,13 @@
            (try (routes/start-following-address! pages {:on-page identity :query-shapes-of-pages {:orders/list nil}
                                                           :may-leave? nil :languages nil})
                 (catch :default e (:errors (ex-data e))))))))
+
+(deftest a-literal-address-wins-over-a-param-in-the-same-place
+  ;; /server/box and /server/:unit both fit "/server/box": the literal page is the one shown
+  (let [pages  {:server/unit {:address "/server/:unit"} :server/box {:address "/server/box"} :server/page {:address "/server"}}
+        router (routes/make-router pages)]
+    (is (= :server/box (:name (routes/turn-address-into-page router {} nil "/server/box"))))
+    (is (= {:name :server/unit :path-params {:unit "nginx"}}
+           (select-keys (routes/turn-address-into-page router {} nil "/server/nginx") [:name :path-params])))
+    (is (= :server/page (:name (routes/turn-address-into-page router {} nil "/server"))))
+    (is (= "/server/box" (routes/make-address router nil :server/box {} {} nil)))))
