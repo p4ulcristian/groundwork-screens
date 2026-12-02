@@ -34,7 +34,7 @@ re-frame and no Reagent, checked by a test.
 
 | name | does |
 |---|---|
-| `[:groundwork-screens/start-answers settings]` | once; every setting required (`start-settings-shape`), checked first; follows the address bar |
+| `[:groundwork-screens/start-answers settings]` then `start-can-i`, `start-texts`, `start-pages` | the answers first, always; then only the parts the app uses, each with its own settings (`answers-`, `can-i-`, `texts-`, `pages-settings-shape`), every one required and checked first; `start-pages` follows the address bar |
 | `[:groundwork-screens/watch owner questions]` `[:groundwork-screens/own owner questions]` `[:groundwork-screens/release owner]` | an owner holds questions: adds them, exactly these (shared ones kept), none |
 | `[:groundwork-screens/answer question]` (sub) | `{:status :loading}`, `:ready` with `:data`, `:error` with `:error`, `:refresh-error` with the old `:data` and the `:error`; an `:error` is a refusal, groundwork-steps's shape, `{:groundwork-steps/refused reason :groundwork-steps/data … :groundwork-steps/request-id …}`, its text `(screens/tr reason data)` |
 | `find-answer` | `(screens/find-answer db question)`: the same as `[:groundwork-screens/answer question]`, read inside an event handler from its `db`; it reads only, and a question nothing holds is `{:status :loading}` ([why](decisions/2026-10-23-a-held-answer-is-read-in-an-event-handler-by-find-answer.md)) |
@@ -51,7 +51,7 @@ re-frame and no Reagent, checked by a test.
 | `show-page` | `[screens/show-page draw-page]`: the page, or the `:placeholder` while the page's `:module` loads (`:load-module!`, on the way in) |
 | `mount-root!` | `[root]` drawn into the element with this id once the first catalogs are in (the element keeps its splash until then); again after a save; before `:groundwork-screens/start-answers` it throws, `:groundwork-screens/mounted-before-start` |
 
-Nothing asks before `:groundwork-screens/start-answers`: watch, own, ask-again, once-answered,
+Nothing asks before `:groundwork-screens/start-answers` (another start before it throws `:groundwork-screens/not-started`): watch, own, ask-again, once-answered,
 once-settled and send throw `:groundwork-screens/asked-before-start`, naming the messages.
 
 ## An orders page
@@ -60,25 +60,26 @@ once-settled and send throw `:groundwork-screens/asked-before-start`, naming the
 (ns shop.browser.orders
   (:require [groundwork-screens.api :as screens] [re-frame.core :as rf]))
 
-;; the start (groundwork's), with what it made
-(rf/dispatch-sync [:groundwork-screens/start-answers {:store              store            ; five functions, settings/store-shape
-                                  :send-write!        send-write!      ; (fn [message {:once-key :keep-alive?}]): a write and its send's options
-                                  :retry-writes       {:times 2 :wait-ms 1000}   ; :groundwork-steps/no-answer: sent again, same key
-                                  :pages              pages            ; the server's, from the page
-                                  :questions-of-pages {:orders/page (fn [{:keys [path-params]}]   ; one for every page
-                                                                      [[:orders/of-shop {:shop/id (parse-uuid (:shop-id path-params))}]])
-                                                       :about/page  (fn [_] [])}
-                                  :actions-question   [:groundwork-access/my-actions {}]   ; groundwork-access's handler; nil: every "can I?" is no
-                                  :actions-answer-shape access/my-actions-answer-shape   ; nil with no question
-                                  :shaper               shaper               ; the app's
-                                  :on-answer-failed   [:shop/answer-failed]  ; nil for none
-                                  :on-signed-out      [:shop/to-login]   ; once, with {:page :params :query}; nil for none
-                                  :signed-out-reason  :groundwork-access/signed-out   ; the reason it hears; nil with no :on-signed-out
-                                  :on-move            nil
-                                  :query-shapes-of-pages {:orders/page nil :about/page nil}   ; a malli map reads the query into types
-                                  :languages          nil                ; or {:settings settings :language-of-page "en"}
-                                  :load-module!       nil                ; or browser-build's, when a page names a :module
-                                  :placeholder        nil}])             ; or (fn [page status]) while it loads
+;; the starts (groundwork dispatches all four), with what it made; the answers first
+(rf/dispatch-sync [:groundwork-screens/start-answers {:store             store            ; five functions, settings/store-shape
+                                                      :send-write!       send-write!      ; (fn [message {:once-key :keep-alive?}]): a write and its send's options
+                                                      :retry-writes      {:times 2 :wait-ms 1000}   ; :groundwork-steps/no-answer: sent again, same key
+                                                      :shaper            shaper           ; the app's
+                                                      :on-answer-failed  [:shop/answer-failed]   ; nil for none
+                                                      :on-signed-out     [:shop/to-login]  ; once, with {:page :params :query}; nil for none
+                                                      :signed-out-reason :groundwork-access/signed-out}])   ; nil with no :on-signed-out
+(rf/dispatch-sync [:groundwork-screens/start-can-i {:actions-question     [:groundwork-access/my-actions {}]   ; nil: every "can I?" is no
+                                                    :actions-answer-shape access/my-actions-answer-shape}])  ; nil with no question
+(rf/dispatch-sync [:groundwork-screens/start-texts {:languages nil}])   ; or {:settings settings :language-of-page "en"}
+(rf/dispatch-sync [:groundwork-screens/start-pages {:pages                 pages   ; the server's, from the page
+                                                    :questions-of-pages    {:orders/page (fn [{:keys [path-params]}]   ; one for every page
+                                                                                           [[:orders/of-shop {:shop/id (parse-uuid (:shop-id path-params))}]])
+                                                                            :about/page  (fn [_] [])}
+                                                    :query-shapes-of-pages {:orders/page nil :about/page nil}   ; a malli map reads the query into types
+                                                    :on-move               nil
+                                                    :load-module!          nil   ; or browser-build's, when a page names a :module
+                                                    :placeholder           nil}])   ; or (fn [page status]) while it loads
+;; an app starts only the parts it uses: Claudia only the answers, Sentinel the answers and the pages
 
 (defn orders-page [shop-id]
   (let [{:keys [status data error]} @(rf/subscribe [:groundwork-screens/answer [:orders/of-shop {:shop/id shop-id}]])
