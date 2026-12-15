@@ -21,6 +21,9 @@
                                                          :on-move            nil              ; or an event
                                                          :load-module!       nil              ; or browser-build's, for pages that name a :module
                                                          :placeholder        nil}])           ; or (fn [page status]) while one loads
+     (rf/dispatch-sync [:groundwork-screens/start-keys {:shortcuts [{:id :orders/search :keys \"Mod+K\" :event [:orders/search] :hold nil
+                                                                     :where :orders :group :shortcuts/general :text :shortcuts/search}]
+                                                        :platform  (screens/find-platform)}])   ; [] for none
      (screens/mount-root! \"app\" root)
 
      (rf/dispatch [:groundwork-screens/watch :order-panel [[:orders/one {:order/id id}]]])  ; adds
@@ -51,6 +54,9 @@
      (rf/dispatch [:groundwork-screens/leave-anyway move])   ; the dialog's Leave: the held move goes as it would have
      (rf/dispatch [:groundwork-screens/let-go])
      [screens/show-page draw-page]     ; the page, or the placeholder while its module loads
+     @(rf/subscribe [:groundwork-screens/keys-of-page])   ;=> the page's shortcuts, each with :shown \"⌘K\" (\"Ctrl+K\")
+     @(rf/subscribe [:groundwork-screens/keys-of :orders/search])   ;=> \"⌘K\", or nil where it doesn't work: a hint beside a button
+     (screens/show-keys \"Mod+Shift+K\" :mac)   ;=> \"⌘⇧K\"; \"Ctrl+Shift+K\" on :other
 
    Nothing asks before :groundwork-screens/start-answers: :groundwork-screens/watch, :groundwork-screens/own,
    :groundwork-screens/ask-again, :groundwork-screens/once-answered, :groundwork-screens/once-settled
@@ -68,6 +74,7 @@
   (:require
    [groundwork-screens.answers :as answers]
    [groundwork-screens.can-i]
+   [groundwork-screens.keys :as shortcuts]
    [groundwork-screens.pages]
    [groundwork-screens.routes :as routes]
    [groundwork-screens.settings :as settings]
@@ -79,6 +86,7 @@
 (def can-i-settings-shape ":groundwork-screens/start-can-i's settings." settings/can-i-settings-shape)
 (def texts-settings-shape ":groundwork-screens/start-texts's settings." settings/texts-settings-shape)
 (def pages-settings-shape ":groundwork-screens/start-pages's settings." settings/pages-settings-shape)
+(def keys-settings-shape ":groundwork-screens/start-keys's settings." settings/keys-settings-shape)
 
 (defn make-once-key
   "A write's one-time key, for :groundwork-screens/send's :once-key: a random id,
@@ -138,3 +146,17 @@
    throw, :groundwork-screens/no-page."
   [page-name path-params query]
   (routes/make-address-of-page page-name path-params query))
+
+(defn show-keys
+  "A shortcut's keys as the person's keyboard shows them: (show-keys
+   \"Mod+Shift+K\" :mac) -> \"⌘⇧K\", on :other \"Ctrl+Shift+K\";
+   \"ArrowLeft\" -> \"←\". [:groundwork-screens/keys-of-page] gives each
+   shortcut's already, as :shown."
+  [keys-text platform]
+  (shortcuts/show-keys keys-text platform))
+
+(defn find-platform
+  "The browser's platform, for :groundwork-screens/start-keys's :platform: :mac on
+   a Mac, an iPhone or an iPad, :other elsewhere."
+  []
+  (shortcuts/find-platform))

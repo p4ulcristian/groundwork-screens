@@ -6,6 +6,7 @@
    hands in, not data crossing an edge, so malli checks them itself."
   (:require
    [groundwork-languages.api :as languages]
+   [groundwork-screens.keys :as shortcuts]
    [malli.core :as malli]
    [malli.error :as malli-error]))
 
@@ -30,9 +31,32 @@
   [:map {:closed true}
    [:watch! fn?] [:ask-again! fn?] [:changed! fn?] [:asking? fn?] [:kept-answer fn?]])
 
+(def shortcut-shape
+  "One keyboard shortcut (groundwork-screens.keys), every key written out:
+   :id: its name, :flex/search.
+   :keys: the keys, \"Mod+K\", \"Shift+P\", \"?\", \"ArrowLeft\" (Mod is
+   Cmd on a Mac, Ctrl elsewhere).
+   :event: the event a press dispatches, or nil for a :hold.
+   :hold: the event dispatched with true when the key goes down and false
+   when it comes up, or nil for an :event.
+   :where: :everywhere, an area (a simple keyword: the namespace of the
+   page names, :flex for :flex/orders) or a set of page names.
+   :group: the text key of its heading in a list of shortcuts.
+   :text: the text key of what it does."
+  [:map {:closed true}
+   [:id :qualified-keyword]
+   [:keys :string]
+   [:event [:maybe event-shape]]
+   [:hold [:maybe event-shape]]
+   [:where [:or [:= :everywhere]
+                [:and :keyword [:fn {:error/message "should be an area, a keyword with no namespace"} #(nil? (namespace %))]]
+                [:set :qualified-keyword]]]
+   [:group :qualified-keyword]
+   [:text :qualified-keyword]])
+
 (def start-settings-shape
   "Every start's settings, every key required, each in the start it belongs to (answers-, can-i-,
-   texts- and pages-settings-shape below).
+   texts-, pages- and keys-settings-shape below).
    :store: the question store groundwork-screens keeps its answers from, any server's
    (store-shape: five functions; groundwork hands in groundwork-live-updates's).
    :send-write!: (fn [message {:keys [once-key keep-alive?]}]) -> a
@@ -90,7 +114,12 @@
    names one.
    :placeholder: a component, (fn [page status]), drawn by show-page in
    place of the page while its module loads (:loading) or after it failed
-   (:failed); nil when no page names a module."
+   (:failed); nil when no page names a module.
+   :shortcuts: every keyboard shortcut, shortcut-shape each ([] for none),
+   checked together: keys that are no keys, one id twice, a key the
+   browser keeps, two on the same keys that can work on one page refuse.
+   :platform: :mac or :other, which Mod is (Cmd or Ctrl) and how keys
+   are shown; groundwork-screens.api/find-platform reads the browser's."
   [:map {:closed true}
    [:store store-shape]
    [:send-write! fn?]
@@ -111,7 +140,9 @@
                         [:settings languages/settings-shape]
                         [:language-of-page :string]]]]
    [:load-module! [:maybe fn?]]
-   [:placeholder [:maybe fn?]]])
+   [:placeholder [:maybe fn?]]
+   [:shortcuts [:vector shortcut-shape]]
+   [:platform [:enum :mac :other]]])
 
 (defn- find-undeclared-pages-in
   "Every page :pages has and the setting k doesn't, and the other way:
@@ -168,6 +199,10 @@
 (def texts-settings-shape
   ":groundwork-screens/start-texts's settings: the page's languages."
   (part-of #{:languages}))
+
+(def keys-settings-shape
+  ":groundwork-screens/start-keys's settings: the keyboard shortcuts."
+  (part-of #{:shortcuts :platform}))
 
 (def pages-settings-shape
   ":groundwork-screens/start-pages's settings: the pages and the address bar."
@@ -325,3 +360,12 @@
 
 (defn check-move [move]
   (check-data-for-shape "The move" :groundwork-screens/bad-move move-shape move))
+
+(defn check-keys-settings
+  "Returns the settings; throws as check-answers-settings when they don't fit, or when the
+   shortcuts have problems together (groundwork-screens.keys/find-key-problems), each kind under
+   :shortcuts."
+  [settings]
+  (check keys-settings-shape
+         #(when-let [problems (shortcuts/find-key-problems (:shortcuts %))] {:shortcuts problems})
+         settings))

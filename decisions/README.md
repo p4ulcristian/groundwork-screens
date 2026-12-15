@@ -35,3 +35,4 @@ parlor rebuilds the browser half of Groundwork v0.5.0 (now the groundwork compos
 - [A send's own promise is chained as it is, with no extra turn](2026-11-01-a-sends-own-promise-is-chained-as-it-is.md) (v0.8.14)
 - [The store is five functions any server hands in](2026-11-28-the-store-is-five-functions-any-server-hands-in.md) (v0.9.0)
 - [Four starts, each its own settings](2026-11-30-four-starts-each-its-own-settings.md) (v0.10.0)
+- [Keyboard shortcuts are data: one listener, one list, a fifth start](2026-12-15-keyboard-shortcuts-are-data-one-listener-one-list.md) (v0.10.2)
