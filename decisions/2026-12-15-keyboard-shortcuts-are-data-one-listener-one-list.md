@@ -1,5 +1,7 @@
 # Keyboard shortcuts are data: one listener, one list, a fifth start
 
+> Replaced by [The keys go to groundwork-controls](2026-12-15-the-keys-go-to-groundwork-controls.md) (v0.10.3).
+
 > The user's decision, 2026-12-15 (Iron Rainbow #2629: "a keyboard shortcuts module: shortcuts declared in one place, listed"). Since v0.10.2.
 
 **What was wrong:** an app on groundwork-screens had no place for keyboard shortcuts. Iron Rainbow grew seventeen `keydown` listeners on the window, each in its own component; nothing listed them, two could take the same keys without anyone noticing, and the customizer's hand-written list of shortcuts advertised keys no code handled.

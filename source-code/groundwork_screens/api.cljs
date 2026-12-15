@@ -21,9 +21,6 @@
                                                          :on-move            nil              ; or an event
                                                          :load-module!       nil              ; or browser-build's, for pages that name a :module
                                                          :placeholder        nil}])           ; or (fn [page status]) while one loads
-     (rf/dispatch-sync [:groundwork-screens/start-keys {:shortcuts [{:id :orders/search :keys \"Mod+K\" :event [:orders/search] :hold nil
-                                                                     :where :orders :group :shortcuts/general :text :shortcuts/search}]
-                                                        :platform  (screens/find-platform)}])   ; [] for none
      (screens/mount-root! \"app\" root)
 
      (rf/dispatch [:groundwork-screens/watch :order-panel [[:orders/one {:order/id id}]]])  ; adds
@@ -35,6 +32,7 @@
      ;   a refusal, groundwork-steps's shape: {:groundwork-steps/refused :order/already-shipped :groundwork-steps/data {…} :groundwork-steps/request-id \"…\"}
      (screens/tr (:groundwork-steps/refused refusal) (:groundwork-steps/data refusal))   ; its text: the reason is the key, its data the args
      (screens/find-answer db [:orders/one {:order/id id}])   ; the same, in an event handler, from its db
+     (screens/find-page db)   ; the page shown, from a db, as [:groundwork-screens/page] gives it
      (rf/dispatch [:groundwork-screens/ask-again [:orders/one {:order/id id}]])
      (rf/dispatch [:groundwork-screens/once-answered [:orders/one {:order/id id}] [:order-form/fill]])
      (rf/dispatch [:groundwork-screens/once-settled [:partnerships/of-shop {:shop/id id}] [:wizard/continue]])   ; gets {:status :ready :data …} or {:status :error :error refusal}, once
@@ -54,9 +52,6 @@
      (rf/dispatch [:groundwork-screens/leave-anyway move])   ; the dialog's Leave: the held move goes as it would have
      (rf/dispatch [:groundwork-screens/let-go])
      [screens/show-page draw-page]     ; the page, or the placeholder while its module loads
-     @(rf/subscribe [:groundwork-screens/keys-of-page])   ;=> the page's shortcuts, each with :shown \"⌘K\" (\"Ctrl+K\")
-     @(rf/subscribe [:groundwork-screens/keys-of :orders/search])   ;=> \"⌘K\", or nil where it doesn't work: a hint beside a button
-     (screens/show-keys \"Mod+Shift+K\" :mac)   ;=> \"⌘⇧K\"; \"Ctrl+Shift+K\" on :other
 
    Nothing asks before :groundwork-screens/start-answers: :groundwork-screens/watch, :groundwork-screens/own,
    :groundwork-screens/ask-again, :groundwork-screens/once-answered, :groundwork-screens/once-settled
@@ -74,7 +69,6 @@
   (:require
    [groundwork-screens.answers :as answers]
    [groundwork-screens.can-i]
-   [groundwork-screens.keys :as shortcuts]
    [groundwork-screens.pages]
    [groundwork-screens.routes :as routes]
    [groundwork-screens.settings :as settings]
@@ -86,7 +80,6 @@
 (def can-i-settings-shape ":groundwork-screens/start-can-i's settings." settings/can-i-settings-shape)
 (def texts-settings-shape ":groundwork-screens/start-texts's settings." settings/texts-settings-shape)
 (def pages-settings-shape ":groundwork-screens/start-pages's settings." settings/pages-settings-shape)
-(def keys-settings-shape ":groundwork-screens/start-keys's settings." settings/keys-settings-shape)
 
 (defn make-once-key
   "A write's one-time key, for :groundwork-screens/send's :once-key: a random id,
@@ -106,6 +99,15 @@
    (:groundwork-screens/watch, :groundwork-screens/own, a page's :questions-of-pages)."
   [db question]
   (answers/find-answer db question))
+
+(defn find-page
+  "The page shown, read from a db: what [:groundwork-screens/page] gives,
+   {:name :page :path-params :query :query-errors :fragment :language}, or
+   nil. For a library that is handed the db and must know the page
+   without requiring groundwork-screens's insides (groundwork-controls's
+   :find-page-name: (fn [db] (:name (screens/find-page db))))."
+  [db]
+  (get-in db [:groundwork-screens :page]))
 
 (defn show-page
   "A component: [draw-page page], the page shown (nil for an address no
@@ -146,17 +148,3 @@
    throw, :groundwork-screens/no-page."
   [page-name path-params query]
   (routes/make-address-of-page page-name path-params query))
-
-(defn show-keys
-  "A shortcut's keys as the person's keyboard shows them: (show-keys
-   \"Mod+Shift+K\" :mac) -> \"⌘⇧K\", on :other \"Ctrl+Shift+K\";
-   \"ArrowLeft\" -> \"←\". [:groundwork-screens/keys-of-page] gives each
-   shortcut's already, as :shown."
-  [keys-text platform]
-  (shortcuts/show-keys keys-text platform))
-
-(defn find-platform
-  "The browser's platform, for :groundwork-screens/start-keys's :platform: :mac on
-   a Mac, an iPhone or an iPad, :other elsewhere."
-  []
-  (shortcuts/find-platform))

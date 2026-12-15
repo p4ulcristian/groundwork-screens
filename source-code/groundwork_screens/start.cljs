@@ -8,12 +8,9 @@
      :actions-question, whose answer says what the person may do.
    - :groundwork-screens/start-texts: fetches the first catalogs (groundwork-screens.texts).
    - :groundwork-screens/start-pages: follows the address bar and shows its pages.
-   - :groundwork-screens/start-keys: listens to the keyboard for the app's shortcuts
-     (groundwork-screens.keys).
    Each after start-answers throws :groundwork-screens/not-started when it hasn't run."
   (:require
    [groundwork-screens.answers :as answers]
-   [groundwork-screens.keys :as shortcuts]
    [groundwork-screens.settings :as settings]
    [groundwork-screens.texts :as texts]
    [re-frame.core :as rf]))
@@ -58,9 +55,3 @@
                    (let [screens (started-screens db :groundwork-screens/start-pages settings/check-pages-settings pages-settings)]
                      {:db (assoc db :groundwork-screens screens)
                       :fx [[:groundwork-screens/-follow-address (select-keys (:started screens) [:pages :query-shapes-of-pages :languages])]]})))
-
-(rf/reg-event-fx :groundwork-screens/start-keys
-                 (fn [{:keys [db]} [_ keys-settings]]
-                   (let [screens (started-screens db :groundwork-screens/start-keys settings/check-keys-settings keys-settings)]
-                     {:db (assoc db :groundwork-screens (shortcuts/start-keys screens))
-                      :fx [[:groundwork-screens/-listen-to-keys (get-in screens [:started :platform])]]})))
