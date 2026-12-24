@@ -27,4 +27,4 @@
   :cljs {:extra-paths ["test-code"]
          :extra-deps  {thheller/shadow-cljs {:mvn/version "3.5.7"}
                       ;; the tests' question store: groundwork's (groundwork-screens.live-store)
-                      io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.6.6" :git/sha "35d8c6c"}}}}}
+                      io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.7.2" :git/sha "581458a"}}}}}
