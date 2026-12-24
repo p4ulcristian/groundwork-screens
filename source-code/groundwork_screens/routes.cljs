@@ -44,11 +44,14 @@
 (defn make-router
   "A reitit router of the pages: {:orders/page {:address \"/orders/:order-id\" …}}.
    Two addresses may both fit one path (/server/box and /server/:unit): the
-   one with fewer params wins, the literal page."
+   one with fewer params wins, the literal page. A linear router: the pages
+   tried in that order, the first that fits. reitit's own choice compares
+   every page with every other to find such pairs, at each start (Iron
+   Rainbow's 125 pages: 0.35 s on a slow phone), to answer the same."
   [pages]
   (reitit/router (vec (for [[page-name page] (sort-by (fn [[n p]] [(count-params (:address p)) (:address p) (str n)]) pages)]
                         [(:address page) (assoc page :name page-name)]))
-                 {:conflicts nil}))
+                 {:conflicts nil :router reitit/linear-router}))
 
 (defn- remove-keys-that-dont-fit [query errors]
   (apply dissoc query (filter keyword? (keys errors))))
