@@ -18,7 +18,7 @@
   ;; the browser's make-text, which tr calls
   io.github.p4ulcristian/groundwork-languages {:git/tag "v0.4.5" :git/sha "a17e54d"}
   ;; "can I?"'s answer checked by its shape, through the app's shaper
-  io.github.p4ulcristian/groundwork-shaped-json    {:git/tag "v0.2.2" :git/sha "1c0fcf9"}
+  io.github.p4ulcristian/groundwork-shaped-json    {:git/tag "v0.2.3" :git/sha "bf24c63"}
   ;; the start's settings checked by their shapes
   metosin/malli                  {:mvn/version "0.20.3"}}
 
@@ -27,4 +27,4 @@
   :cljs {:extra-paths ["test-code"]
          :extra-deps  {thheller/shadow-cljs {:mvn/version "3.5.7"}
                       ;; the tests' question store: groundwork's (groundwork-screens.live-store)
-                      io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.7.2" :git/sha "581458a"}}}}}
+                      io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.7.3" :git/sha "968495f"}}}}}
