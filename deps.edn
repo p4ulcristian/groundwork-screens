@@ -10,21 +10,21 @@
   ;; come from the app's package.json); groundwork-screens.views only
   reagent/reagent                {:mvn/version "2.0.1"}
   ;; an answer told from a refusal, groundwork-steps's shape (the sends are the app's, handed in)
-  io.github.p4ulcristian/groundwork-steps {:git/tag "v0.1.1" :git/sha "4a48036"}
+  io.github.p4ulcristian/groundwork-steps {:git/tag "v0.2.0" :git/sha "64854756a6d22c14675d0604a5dec52a8bdaaa4a"}
   ;; the address bar followed (groundwork-screens.routes): the pages matched and their addresses made
   metosin/reitit-frontend        {:mvn/version "0.11.0"}
   ;; the language of an address, and an address made in a language
   ;; on its tidy-up branch, not released: a key names its ICU argument with - read as _;
   ;; the browser's make-text, which tr calls
-  io.github.p4ulcristian/groundwork-languages {:git/tag "v0.4.5" :git/sha "a17e54d"}
+  io.github.p4ulcristian/groundwork-languages {:git/tag "v0.4.6" :git/sha "914cb01836bb2ba8f9584a214dd004fbdb406057"}
   ;; "can I?"'s answer checked by its shape, through the app's shaper
-  io.github.p4ulcristian/groundwork-shaped-json    {:git/tag "v0.2.3" :git/sha "bf24c63"}
+  io.github.p4ulcristian/groundwork-shaped-json    {:git/tag "v0.2.4" :git/sha "3898fa3c0f2d97a434ce280efbcd8d401ae9652d"}
   ;; the start's settings checked by their shapes
-  metosin/malli                  {:mvn/version "0.20.3"}}
+  metosin/malli                  {:mvn/version "0.20.4"}}
 
  :aliases
  {;; the tests, through shadow-cljs:  npm install && npx shadow-cljs compile test
   :cljs {:extra-paths ["test-code"]
-         :extra-deps  {thheller/shadow-cljs {:mvn/version "3.5.7"}
+         :extra-deps  {thheller/shadow-cljs {:mvn/version "3.7.1"}
                       ;; the tests' question store: groundwork's (groundwork-screens.live-store)
                       io.github.p4ulcristian/groundwork-live-updates {:git/tag "v0.7.3" :git/sha "968495f"}}}}}
