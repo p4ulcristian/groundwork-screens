@@ -42,16 +42,30 @@
   (count (re-seq #"[:*][^/]+" address)))
 
 (defn make-router
-  "A reitit router of the pages: {:orders/page {:address \"/orders/:order-id\" …}}.
+  "A router of the pages: {:orders/page {:address \"/orders/:order-id\" …}}.
    Two addresses may both fit one path (/server/box and /server/:unit): the
-   one with fewer params wins, the literal page. A linear router: the pages
-   tried in that order, the first that fits. reitit's own choice compares
-   every page with every other to find such pairs, at each start (Iron
-   Rainbow's 125 pages: 0.35 s on a slow phone), to answer the same."
+   one with fewer params wins, the literal page: the pages are tried in that
+   order, the first that fits. Each page is a reitit router of its own, made
+   when an address may first be its: one router of them all took a slow
+   phone 1.2 s at each start (Iron Rainbow's pages), to find one page."
   [pages]
-  (reitit/router (vec (for [[page-name page] (sort-by (fn [[n p]] [(count-params (:address p)) (:address p) (str n)]) pages)]
-                        [(:address page) (assoc page :name page-name)]))
-                 {:conflicts nil :router reitit/linear-router}))
+  (let [in-order (vec (for [[page-name {:keys [address] :as page}]
+                            (sort-by (fn [[n p]] [(count-params (:address p)) (:address p) (str n)]) pages)]
+                        {:page-name   page-name
+                         ;; every path that fits starts with it
+                         :static-part (re-find #"^[^:*{]*" address)
+                         :of-page     (delay (reitit/router [[address (assoc page :name page-name)]]
+                                                            {:conflicts nil :router reitit/linear-router}))}))]
+    {:in-order in-order
+     :by-name  (into {} (map (juxt :page-name :of-page)) in-order)}))
+
+(defn- match-path [{:keys [in-order]} path]
+  (some (fn [{:keys [static-part of-page]}]
+          (when (str/starts-with? path static-part) (reitit/match-by-path @of-page path)))
+        in-order))
+
+(defn- match-name [{:keys [by-name]} page-name path-params]
+  (some-> (get by-name page-name) deref (reitit/match-by-name page-name path-params)))
 
 (defn- remove-keys-that-dont-fit [query errors]
   (apply dissoc query (filter keyword? (keys errors))))
@@ -81,7 +95,7 @@
         {:keys [language path]} (if languages
                                   ((:split-language-from-path languages) (.getPath uri))
                                   {:language nil :path (.getPath uri)})]
-    (when-let [match (reitit/match-by-path router path)]
+    (when-let [match (match-path router path)]
       (let [page-name (get-in match [:data :name])]
         (merge {:name        page-name
                 :page        (:data match)
@@ -105,7 +119,7 @@
    query ({} for none; a nil value leaves its key out) and in a language
    (nil without languages), made by the app's :make-path-in-language."
   [router languages page-name path-params query language]
-  (let [match (reitit/match-by-name router page-name path-params)]
+  (let [match (match-name router page-name path-params)]
     (when (or (nil? match) (reitit/partial-match? match))
       (throw (ex-info (str "No page " page-name " with these path params")
                       {:type :groundwork-screens/no-page :page page-name :path-params path-params})))
