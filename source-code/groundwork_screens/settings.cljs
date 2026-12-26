@@ -173,10 +173,16 @@
   ":groundwork-screens/start-pages's settings: the pages and the address bar."
   (part-of #{:pages :questions-of-pages :query-shapes-of-pages :on-move :load-module! :placeholder}))
 
-(defn- check [shape more settings]
-  (let [errors (if-let [explanation (malli/explain shape settings)]
-                 (malli-error/humanize explanation)
-                 (more settings))]
+(defn- check
+  "The settings of a start, checked in a development build and the tests:
+   they are written in the app's code or come from the server, which checked
+   its own, so a release has nothing new to find, and looking took a slow
+   phone a part of each start."
+  [shape more settings]
+  (let [errors (when ^boolean goog.DEBUG
+                 (if-let [explanation (malli/explain shape settings)]
+                   (malli-error/humanize explanation)
+                   (more settings)))]
     (when errors
       (throw (ex-info (str "The settings have problems: " (pr-str errors))
                       {:type :groundwork-screens/bad-settings :errors errors}))))
